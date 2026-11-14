@@ -1,0 +1,55 @@
+name: Azure AKS CI/CD Pipeline with Playwright
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install Dependencies & Playwright
+      run: |
+        npm install
+        cd app && npm install
+        npx playwright install --with-deps
+
+    - name: Run Playwright E2E Tests
+      run: |
+        node app/server.js &
+        npx playwright test
+
+    - name: Log in to Azure Container Registry (ACR)
+      uses: azure/docker-login@v1
+      with:
+        login-server: ${{ secrets.AZURE_ACR_NAME }}.azurecr.io
+        username: ${{ secrets.AZURE_ACR_USERNAME }}
+        password: ${{ secrets.AZURE_ACR_PASSWORD }}
+
+    - name: Build and Push Docker image
+      run: |
+        docker build -t ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:${{ github.sha }} -t ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:latest .
+        docker push ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:${{ github.sha }}
+        docker push ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:latest
+
+    - name: Set up Azure Kubernetes Service (AKS) context
+      uses: azure/aks-set-context@v3
+      with:
+        resource-group: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        cluster-name: ${{ secrets.AZURE_CLUSTER_NAME }}
+
+    - name: Deploy to AKS
+      run: |
+        kubectl apply -f k8s/
+        kubectl set image deployment/traveller-deployment traveller=${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:${{ github.sha }} -n production
+        kubectl rollout status deployment/traveller-deployment -n production
