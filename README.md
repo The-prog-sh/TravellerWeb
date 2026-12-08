@@ -1,24 +1,28 @@
-# Traveller — Azure AKS Kubernetes & CI/CD Pipeline
+# Traveller
 
-Production-grade Kubernetes architecture and GitHub Actions CI/CD pipeline tailored for the **Traveller** tourism and hotel booking web application (featuring destinations like Vietnam, Greece, Norway, and Egypt) [cite: 12, 13, 14, 15, 16].
+Traveller is a small Express API serving destination data.
 
-## Architecture Features
-- **Deployments & Replicas**: Scalable frontend pods with automated rolling updates.
-- **StatefulSets**: Persistent caching layer (Redis) with Persistent Volume Claims (PVC).
-- **Services & Ingress**: ClusterIP internal networking exposed via Azure Application Gateway / Ingress controller.
-- **CI/CD Automation**: GitHub Actions workflow executing Playwright E2E tests, building Docker images, pushing to Azure Container Registry (ACR), and deploying to Azure Kubernetes Service (AKS).
+## Run locally
 
-## Helm deployment
+Requires Node.js 20 or newer.
 
-The Kubernetes resources are packaged in `helm/traveller`.
-
-```bash
-helm lint ./helm/traveller
-helm upgrade --install traveller ./helm/traveller \
-  --namespace production \
-  --create-namespace \
-  --set image.repository=<ACR_NAME>.azurecr.io/traveller \
-  --set image.tag=<IMAGE_TAG>
+```powershell
+npm install
+npm start
 ```
 
-Key settings can be overridden in `helm/traveller/values.yaml`, including replicas, resources, ingress host/class, Redis persistence, and storage class.
+The API is available at:
+
+- `http://localhost:3000/api/destinations`
+- `http://localhost:3000/health`
+
+This project currently serves JSON endpoints; it does not include a browser-based frontend.
+
+## Run end-to-end tests
+
+Start the app in one terminal, then in another run:
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```

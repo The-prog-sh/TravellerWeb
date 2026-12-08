@@ -1,7 +1,7 @@
 const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
-  testDir: './app/tests',
+  testDir: './tests',
   timeout: 30 * 1000,
   use: {
     headless: true,

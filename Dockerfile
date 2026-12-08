@@ -2,10 +2,10 @@ FROM node:20-alpine
 
 WORKDIR /usr/src/app
 
-COPY app/package*.json ./
-RUN npm ci --only=production
+COPY package*.json ./
+RUN npm install --omit=dev
 
-COPY app/ .
+COPY server.js ./
 
 USER node
 EXPOSE 3000
