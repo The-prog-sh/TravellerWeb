@@ -1,0 +1,53 @@
+image:
+  repository: ACR_NAME.azurecr.io/traveller
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 200m
+    memory: 256Mi
+
+probes:
+  path: /health
+  port: 3000
+  liveness:
+    initialDelaySeconds: 15
+    periodSeconds: 20
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+
+ingress:
+  enabled: true
+  className: azure/application-gateway
+  host: traveller.azuredns.com
+  path: /
+  pathType: Prefix
+  annotations:
+    appgw.ingress.kubernetes.io/backend-path-prefix: "/"
+
+redis:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: redis
+    tag: 7-alpine
+    pullPolicy: IfNotPresent
+  port: 6379
+  servicePort: 6379
+  persistence:
+    enabled: true
+    storageClass: managed-csi
+    size: 1Gi
+  resources: {}

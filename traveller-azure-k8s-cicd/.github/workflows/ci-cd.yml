@@ -50,6 +50,10 @@ jobs:
 
     - name: Deploy to AKS
       run: |
-        kubectl apply -f k8s/
-        kubectl set image deployment/traveller-deployment traveller=${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller:${{ github.sha }} -n production
-        kubectl rollout status deployment/traveller-deployment -n production
+        helm upgrade --install traveller ./helm/traveller \
+          --namespace production \
+          --create-namespace \
+          --set image.repository=${{ secrets.AZURE_ACR_NAME }}.azurecr.io/traveller \
+          --set image.tag=${{ github.sha }} \
+          --wait --timeout 10m
+        kubectl rollout status deployment/traveller -n production
